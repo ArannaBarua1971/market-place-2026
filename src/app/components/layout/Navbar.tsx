@@ -1,8 +1,19 @@
+"use client"
+
 import Link from "next/link"
+import { useRouter } from "next/navigation"
 import { Menu, Plus, Search } from "lucide-react"
 import { Button } from "@/components/common/Button"
 import { Input } from "@/components/common/Input"
 import { Logo } from "@/components/common/Logo"
+import { authClient } from "@/lib/auth-client"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
 import {
   Sheet,
   SheetContent,
@@ -11,7 +22,11 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet"
 
-const isAuthenticated = false
+const menuItems = [
+  { name: "Dashboard", href: "/dashboard" },
+  { name: "My Orders", href: "/orders" },
+  { name: "Profile Settings", href: "/profile" },
+]
 
 const navLinks = [
   { name: "Home", href: "/" },
@@ -38,13 +53,63 @@ function SearchBar({ className }: { className?: string }) {
   )
 }
 
+function UserMenu() {
+  const router = useRouter()
+  const { data: session } = authClient.useSession()
+  const user = session?.user
+
+  if (!user) return null
+
+  async function onLogout() {
+    await authClient.signOut()
+    router.push("/")
+    router.refresh()
+  }
+
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button variant="ghost" className="gap-2 px-2">
+          {user.image ? (
+            <img
+              src={user.image}
+              alt=""
+              className="size-7 shrink-0 rounded-full object-cover"
+            />
+          ) : (
+            <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-semibold uppercase">
+              {user.name?.charAt(0) || "U"}
+            </span>
+          )}
+          <span className="max-w-[6rem] truncate sm:max-w-[10rem]">
+            {user.name}
+          </span>
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="min-w-44">
+        {menuItems.map((item) => (
+          <DropdownMenuItem key={item.name} asChild>
+            <Link href={item.href}>{item.name}</Link>
+          </DropdownMenuItem>
+        ))}
+        <DropdownMenuSeparator />
+        <DropdownMenuItem variant="destructive" onSelect={onLogout}>
+          Logout
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  )
+}
+
 export default function Navbar() {
+  const { data: session, isPending } = authClient.useSession()
+  
   return (
     <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur">
       <div className="mx-auto  h-14 max-w-7xl items-center gap-3 px-4 sm:h-16 sm:gap-5 flex justify-between">
         <Logo />
 
- 
+
 
         {/* Primary navigation — shown once there is enough room */}
         <nav className="hidden items-center gap-1 xl:flex">
@@ -59,18 +124,23 @@ export default function Navbar() {
           ))}
         </nav>
 
-        {/* Guest actions */}
-        {!isAuthenticated && (
-          <div className="hidden items-center gap-2 xl:flex">
-            <Button variant="ghost" href="/login">
-              Login
-            </Button>
-            <Button href="/register">Register</Button>
-          </div>
-        )}
+        {/* Actions */}
+        <div className="hidden items-center gap-2 xl:flex">
+          {!isPending ? session ? (
+            <UserMenu />
+          ) : (
+            <>
+              <Button variant="ghost" href="/login">
+                Login
+              </Button>
+              <Button href="/register">Register</Button>
+            </>
+          ) : <>loading...</>}
+        </div>
 
         {/* Mobile / tablet menu */}
         <div className="ml-auto flex items-center gap-2 md:ml-0 xl:hidden">
+          {session && <UserMenu />}
           <Sheet>
             <SheetTrigger asChild>
               <Button variant="ghost" size="icon" aria-label="Open menu">
@@ -101,7 +171,7 @@ export default function Navbar() {
                 ))}
               </nav>
 
-              {!isAuthenticated && (
+              {!session && (
                 <div className="mt-auto flex flex-col gap-2 px-4 pb-4">
                   <Button variant="ghost" href="/login" className="w-full">
                     Login

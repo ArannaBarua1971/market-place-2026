@@ -102,14 +102,14 @@ function ProcessTimeline() {
 
 function Section({ id, image, title }: SectionData) {
     const ref = useRef(null)
-    const { scrollXProgress } = useScroll({
+    const { scrollYProgress } = useScroll({
         target: ref,
         offset: ["start end", "end start"],
     })
     const transform = useTransform(
-        scrollXProgress,
+        scrollYProgress,
         [0, 1],
-        ["translateY(-300px)", "translateY(300px)"]
+        ["translateX(-700px)", "translateY(-100px)"]
     )
 
     return (

@@ -1,12 +1,12 @@
-import type { OrderStatus, PaymentStatus } from "@/lib/type"
+import type { OrderStatus, PaymentStatus, SellerStatus } from "@/lib/type"
 import { cn } from "@/lib/utils"
 
 type StatusBadgeProps = {
-  status: OrderStatus | PaymentStatus
+  status: OrderStatus | PaymentStatus | SellerStatus
   className?: string
 }
 
-const styles: Record<OrderStatus | PaymentStatus, string> = {
+const styles: Record<OrderStatus | PaymentStatus | SellerStatus, string> = {
   pending: "text-muted-foreground",
   confirmed: "bg-muted text-muted-foreground",
   shipped: "bg-muted text-foreground",
@@ -16,6 +16,8 @@ const styles: Record<OrderStatus | PaymentStatus, string> = {
   unpaid: "text-muted-foreground",
   paid: "bg-muted text-foreground",
   failed: "bg-destructive/10 text-destructive",
+  approved: "bg-primary text-primary-foreground",
+  rejected: "bg-destructive/10 text-destructive",
 }
 
 export function StatusBadge({ status, className }: StatusBadgeProps) {

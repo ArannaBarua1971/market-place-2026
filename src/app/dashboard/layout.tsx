@@ -13,17 +13,11 @@ const links = [
   { name: "Profile Settings", href: "/dashboard/profile" },
 ]
 
-function isActive(pathname: string | null, href: string) {
-  if (!pathname) return false
-  if (href === "/dashboard") return pathname === href
-  return pathname === href || pathname.startsWith(`${href}/`)
-}
-
 function Links({ pathname }: { pathname: string | null }) {
   return (
     <>
       {links.map((link) => {
-        const active = isActive(pathname, link.href)
+        const active = pathname===link.href
         return (
           <Link
             key={link.href}

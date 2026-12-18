@@ -4,8 +4,7 @@ import { ReviewCard } from "@/components/common/ReviewCard"
 import { StatCard } from "@/components/common/StatCard"
 import { reviews } from "@/lib/sample-reviews"
 import type { IOrder, OrderStatus } from "@/lib/type"
-import { cn } from "@/lib/utils"
-import { statusStyles } from "@/lib/css/stateStyle"
+import { StatusBadge } from "@/components/common/StatusBadge"
 
 const asId = (value: string) => value as unknown as ObjectId
 
@@ -137,14 +136,7 @@ export default function DashboardUserPage() {
                   </p>
                 </div>
                 <div className="flex shrink-0 items-center gap-3">
-                  <span
-                    className={cn(
-                      "rounded-full border px-2 py-0.5 text-xs font-medium",
-                      statusStyles[order.status],
-                    )}
-                  >
-                    {order.status}
-                  </span>
+                  <StatusBadge status={order.status}/>
                   <span className="text-sm font-semibold">
                     ৳{order.amount.toLocaleString("en-US")}
                   </span>

@@ -5,10 +5,11 @@ type StatCardProps = {
   label: string
   value: string
   icon?: LucideIcon
+  hint?: string
   className?: string
 }
 
-export function StatCard({ label, value, icon: Icon, className }: StatCardProps) {
+export function StatCard({ label, value, icon: Icon, hint, className }: StatCardProps) {
   return (
     <div className={cn("rounded-xl border bg-background p-4", className)}>
       <div className="flex items-center justify-between gap-2">
@@ -20,6 +21,9 @@ export function StatCard({ label, value, icon: Icon, className }: StatCardProps)
         )}
       </div>
       <p className="mt-3 text-2xl font-semibold tracking-tight">{value}</p>
+      {hint && (
+        <p className="mt-1 text-xs text-muted-foreground">{hint}</p>
+      )}
     </div>
   )
 }

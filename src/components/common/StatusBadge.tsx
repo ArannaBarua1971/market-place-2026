@@ -3,16 +3,26 @@ import type {
   OrderStatus,
   PaymentStatus,
   SellerStatus,
+  TransactionStatus,
 } from "@/lib/type"
 import { cn } from "@/lib/utils"
 
 type StatusBadgeProps = {
-  status: OrderStatus | PaymentStatus | SellerStatus | ListingStatus
+  status:
+    | OrderStatus
+    | PaymentStatus
+    | SellerStatus
+    | ListingStatus
+    | TransactionStatus
   className?: string
 }
 
 const styles: Record<
-  OrderStatus | PaymentStatus | SellerStatus | ListingStatus,
+  | OrderStatus
+  | PaymentStatus
+  | SellerStatus
+  | ListingStatus
+  | TransactionStatus,
   string
 > = {
   pending: "text-muted-foreground",

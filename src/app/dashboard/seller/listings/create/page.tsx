@@ -1,52 +1,32 @@
 "use client"
 
 import { useState, type FormEvent } from "react"
-import Link from "next/link"
 import { Button } from "@/components/common/Button"
 import { Input } from "@/components/common/Input"
-import { StatusBadge } from "@/components/common/StatusBadge"
+
 import { conditionLabels } from "@/components/common/ProductCard"
 import { categoryOptions } from "@/lib/sample-seller"
-
+import ProductsApi from "@/lib/api/ProductsApi"
+import { IListing } from "@/lib/type"
 const fieldClasses =
   "w-full min-w-0 rounded-lg border border-input bg-transparent px-2.5 py-1 text-base transition-colors outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:text-sm"
 
 export default function CreateListingPage() {
   const [submitted, setSubmitted] = useState(false)
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     setSubmitted(true)
+    const formData = new FormData(event.currentTarget)
+    const data = Object.fromEntries(formData.entries())
+
+ 
+    // const res=await ProductsApi.createProduct(payload)
+
+    setSubmitted(false)
   }
 
-  if (submitted) {
-    return (
-      <div className="flex flex-col gap-4">
-        <h1 className="text-lg font-semibold tracking-tight">Create Listing</h1>
-        <section className="flex flex-col gap-3">
-          <h2 className="text-sm font-semibold">Listing status</h2>
-          <div className="rounded-xl border bg-background p-4 sm:p-6">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <p className="text-base font-medium">
-                Your listing has been submitted.
-              </p>
-              <StatusBadge status="pending" />
-            </div>
-            <p className="mt-3 border-t pt-3 text-sm">
-              Listings are saved as pending and become visible after admin
-              approval.
-            </p>
-            <Link
-              href="/dashboard/seller/listings"
-              className="mt-3 inline-flex w-fit text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
-            >
-              Back to My Listings
-            </Link>
-          </div>
-        </section>
-      </div>
-    )
-  }
+
 
   return (
     <div className="flex flex-col gap-4">

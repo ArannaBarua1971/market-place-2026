@@ -1,4 +1,4 @@
-import { Eye } from "lucide-react"
+import { Eye, Plus } from "lucide-react"
 import { Button } from "@/components/common/Button"
 import { StatusBadge } from "@/components/common/StatusBadge"
 import { sellerListings } from "@/lib/sample-seller"
@@ -10,7 +10,10 @@ const sortedListings = [...sellerListings].sort(
 export default function SellerListingsPage() {
   return (
     <div className="flex flex-col gap-4">
+      <div className="flex justify-between">
       <h1 className="text-lg font-semibold tracking-tight">My Listings</h1>
+      <Button href="/dashboard/seller/listings/create">Create <Plus/></Button>
+      </div>
 
       <ul className="flex flex-col gap-3">
         {sortedListings.map((listing) => (

@@ -4,17 +4,51 @@ import { Suspense, type ReactNode } from "react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { cn } from "@/lib/utils"
+import { authClient } from "@/lib/auth-client"
 
-const links = [
-  { name: "Overview", href: "/dashboard/user" },
-  { name: "My Orders", href: "/dashboard/user/orders" },
-  { name: "Reviews", href: "/dashboard/user/reviews" },
-  { name: "Become Seller", href: "/dashboard/user/become-seller" },
-  { name: "Profile Settings", href: "/dashboard/profile" },
-]
+const menuItems:{
+    user: {
+        name: string;
+        href: string;
+    }[];
+    admin: {
+        name: string;
+        href: string;
+    }[];
+    seller: {
+        name: string;
+        href: string;
+    }[];
+} = {
+  user:[
+    { name: "Overview", href: "/dashboard/user" },
+    { name: "My Orders", href: "/dashboard/user/orders" },
+    { name: "Reviews", href: "/dashboard/user/reviews" },
+    { name: "Become Seller", href: "/dashboard/user/become-seller" },
+    { name: "Profile Settings", href: "/dashboard/profile" },
+  ],
+  seller:[
+    { name: "Overview", href: "/dashboard/seller" },
+    { name: "My Listings", href: "/dashboard/seller/listings" },
+    { name: "Purchases", href: "/dashboard/seller/purchases" },
+    { name: "Sales", href: "/dashboard/seller/sales" },
+    { name: "Profile Settings", href: "/dashboard/profile" },
+  ],
+  admin:[
+    { name: "Overview", href: "/dashboard/admin" },
+    { name: "Users", href: "/dashboard/admin/users" },
+    { name: "Sellers", href: "/dashboard/admin/sellers" },
+    { name: "Listings", href: "/dashboard/admin/listings" },
+    { name: "Categories", href: "/dashboard/admin/categories" },
+    { name: "Orders", href: "/dashboard/admin/orders" },
+    { name: "Transactions", href: "/dashboard/admin/transactions" },
+    { name: "Reviews", href: "/dashboard/admin/reviews" },
+    { name: "Profile Settings", href: "/dashboard/profile" },
+  ]
+}
 
-function Links({ pathname }: { pathname: string | null }) {
-  return (
+function Links({ pathname,links }: { pathname: string | null ,links:{name:string,href:string}[]}) {
+      return (
     <>
       {links.map((link) => {
         const active = pathname===link.href
@@ -38,23 +72,20 @@ function Links({ pathname }: { pathname: string | null }) {
   )
 }
 
-function ActiveLinks() {
-  const pathname = usePathname()
-  return <Links pathname={pathname} />
-}
 
 export default function DashboardLayout({
   children,
 }: {
   children: ReactNode
 }) {
+  const {data:session}=authClient.useSession()
+  const role = (session?.user as { role?: string } | undefined)?.role ?? "user"
+  const links =menuItems[role as keyof typeof menuItems] ?? menuItems.user
   return (
     <div className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-6 px-4 py-6 lg:flex-row lg:gap-8 lg:py-8">
       <aside className="lg:w-64 lg:shrink-0">
         <nav className="flex gap-1 overflow-x-auto rounded-xl border bg-background p-1 lg:sticky lg:top-20 lg:flex-col lg:overflow-x-visible">
-          <Suspense fallback={<Links pathname={null} />}>
-            <ActiveLinks />
-          </Suspense>
+          <Links pathname={null} links={links}/>
         </nav>
       </aside>
 

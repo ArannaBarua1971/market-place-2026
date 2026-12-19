@@ -22,11 +22,35 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet"
 
-const menuItems = [
-  { name: "Dashboard", href: "/dashboard" },
-  { name: "My Orders", href: "/orders" },
-  { name: "Profile Settings", href: "/profile" },
-]
+const extraItems:{
+    user: {
+        name: string;
+        href: string;
+    }[];
+    admin: {
+        name: string;
+        href: string;
+    }[];
+    seller: {
+        name: string;
+        href: string;
+    }[];
+}= {
+  user: [
+    { name: "Dashboard", href: "/dashboard/user" },
+    { name: "My Orders", href: "/dashboard/user/orders" },
+    { name: "Profile Settings", href: "/dashboard/profile" },
+  ],
+  admin: [
+    { name: "Dashboard", href: "/dashboard/admin" },
+    { name: "Profile Settings", href: "/dashboard/profile" },
+  ],
+  seller: [
+    { name: "Dashboard", href: "/dashboard/seller" },
+    { name: "My Orders", href: "/dashboard/seller/purchases" },
+    { name: "Profile Settings", href: "/dashboard/profile" },
+  ]
+}
 
 const navLinks = [
   { name: "Home", href: "/" },
@@ -53,7 +77,7 @@ function SearchBar({ className }: { className?: string }) {
   )
 }
 
-function UserMenu() {
+function UserMenu({ menuItems }: { menuItems: { name: string; href: string }[] }) {
   const router = useRouter()
   const { data: session } = authClient.useSession()
   const user = session?.user
@@ -103,7 +127,10 @@ function UserMenu() {
 
 export default function Navbar() {
   const { data: session, isPending } = authClient.useSession()
-  
+  const role = (session?.user as { role?: string } | undefined)?.role ?? "user"
+  const menuItems =
+    extraItems[role as keyof typeof extraItems] ?? extraItems.user
+
   return (
     <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur">
       <div className="mx-auto  h-14 max-w-7xl items-center gap-3 px-4 sm:h-16 sm:gap-5 flex justify-between">
@@ -126,8 +153,8 @@ export default function Navbar() {
 
         {/* Actions */}
         <div className="hidden items-center gap-2 xl:flex">
-          {!isPending ? session ? (
-            <UserMenu />
+          {!isPending && (session ? (
+            <UserMenu menuItems={menuItems} />
           ) : (
             <>
               <Button variant="ghost" href="/login">
@@ -135,12 +162,12 @@ export default function Navbar() {
               </Button>
               <Button href="/register">Register</Button>
             </>
-          ) : <>loading...</>}
+          ))}
         </div>
 
         {/* Mobile / tablet menu */}
         <div className="ml-auto flex items-center gap-2 md:ml-0 xl:hidden">
-          {session && <UserMenu />}
+          {session && <UserMenu menuItems={menuItems} />}
           <Sheet>
             <SheetTrigger asChild>
               <Button variant="ghost" size="icon" aria-label="Open menu">

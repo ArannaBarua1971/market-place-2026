@@ -76,8 +76,8 @@ export interface ICategory {
   description?: string;
   image?: string;
   isActive: boolean;
-  createdAt: Date;
-  updatedAt: Date;
+  createdAt?: Date;
+  updatedAt?: Date;
 }
 
 
@@ -91,15 +91,15 @@ export interface IListing {
   description: string;
   images: string[];
   price: number;
-  categoryId: ObjectId;
+  categoryId: string;
   condition: ListingCondition;
   location: string;
-  sellerId: ObjectId;
+  sellerId: string;
   status: ListingStatus;
   isFeatured: boolean;
   views: number;
-  createdAt: Date;
-  updatedAt: Date;
+  createdAt?: Date;
+  updatedAt?: Date;
 }
 
 

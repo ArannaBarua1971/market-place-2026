@@ -1,37 +1,52 @@
 "use client"
 
-import { useState, type FormEvent } from "react"
+import { useEffect, useMemo, useState, type FormEvent } from "react"
 import { Button } from "@/components/common/Button"
 import { Input } from "@/components/common/Input"
-import { listings } from "@/lib/sample-listings"
-import { reviewListings } from "@/lib/sample-admin"
-import { categories } from "@/lib/sample-categories"
 import type { ICategory } from "@/lib/type"
-
+import CategoryApi from "@/lib/api/CategoryApi"
 const fieldClasses =
   "w-full min-w-0 rounded-lg border border-input bg-transparent px-2.5 py-1 text-base transition-colors outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:text-sm"
 
-const allListings = [...listings, ...reviewListings]
-
-function listingCount(category: ICategory) {
-  return allListings.filter(
-    (listing) => listing.categoryId.toString() === category._id?.toString(),
-  ).length
-}
 
 export default function AdminCategoriesPage() {
   const [editing, setEditing] = useState<
     { mode: "create" } | { mode: "edit"; category: ICategory } | null
   >(null)
   const [notice, setNotice] = useState<string | null>(null)
+  const [categories,setCategories]=useState<ICategory[]>([])
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+
+  const allCategories=async()=>{
+    const res=await CategoryApi.getCategory()
+    setCategories(res.data)
+  }
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     setNotice(
       editing?.mode === "create" ? "Category created." : "Category updated.",
     )
+    const formData = new FormData(event.currentTarget)
+    const data = Object.fromEntries(formData.entries())
+    const payload:ICategory={
+      ...data,
+      name:data.name as string, 
+      isActive:data.isActive=="on"
+    }
+
+    if (editing?.mode == "create") {
+      const res=await CategoryApi.createCategory(payload)
+      if(res.ok){
+        allCategories()
+      }
+    }
     setEditing(null)
   }
+
+  useEffect(()=>{
+    allCategories()
+  },[])
 
   return (
     <div className="flex flex-col gap-4">
@@ -140,7 +155,6 @@ export default function AdminCategoriesPage() {
 
       <ul className="flex flex-col gap-3">
         {categories.map((category) => {
-          const count = listingCount(category)
           return (
             <li key={category._id?.toString()} className="rounded-xl border bg-background p-4">
               <div className="flex flex-wrap items-start justify-between gap-3">
@@ -168,9 +182,9 @@ export default function AdminCategoriesPage() {
                     <p className="mt-0.5 truncate text-xs text-muted-foreground">
                       {category.description ?? "No description"}
                     </p>
-                    <p className="mt-1 text-xs text-muted-foreground">
+                    {/* <p className="mt-1 text-xs text-muted-foreground">
                       {count} {count === 1 ? "listing" : "listings"}
-                    </p>
+                    </p> */}
                   </div>
                 </div>
 
@@ -185,7 +199,7 @@ export default function AdminCategoriesPage() {
                   >
                     Edit
                   </Button>
-                  {count > 0 ? (
+                  {/* {count > 0 ? (
                     <>
                       <Button variant="destructive" size="sm" disabled>
                         Delete
@@ -198,7 +212,7 @@ export default function AdminCategoriesPage() {
                     <Button variant="destructive" size="sm">
                       Delete
                     </Button>
-                  )}
+                  )} */}
                 </div>
               </div>
             </li>

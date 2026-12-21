@@ -1,31 +1,54 @@
 "use client"
 
-import { useState, type FormEvent } from "react"
+import { useEffect, useState, type FormEvent } from "react"
 import { Button } from "@/components/common/Button"
 import { Input } from "@/components/common/Input"
 
 import { conditionLabels } from "@/components/common/ProductCard"
-import { categoryOptions } from "@/lib/sample-seller"
-import ProductsApi from "@/lib/api/ProductsApi"
-import { IListing } from "@/lib/type"
+import { createProduct } from "@/lib/api/ProductsApi"
+import { ICategory, IListing, ListingCondition, ListingStatus } from "@/lib/type"
+import CategoryApi from "@/lib/api/CategoryApi"
+import { ObjectId } from "mongodb"
+import { authClient } from "@/lib/auth-client"
 const fieldClasses =
   "w-full min-w-0 rounded-lg border border-input bg-transparent px-2.5 py-1 text-base transition-colors outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:text-sm"
 
 export default function CreateListingPage() {
   const [submitted, setSubmitted] = useState(false)
+  const { data: session } = authClient.useSession()
+  const [categories, setCategories] = useState([])
 
+  const allCategories = async () => {
+    const res = await CategoryApi.getCategory()
+    setCategories(res.data)
+  }
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     setSubmitted(true)
     const formData = new FormData(event.currentTarget)
     const data = Object.fromEntries(formData.entries())
 
- 
-    // const res=await ProductsApi.createProduct(payload)
+    const payload: IListing = {
+      title: data.title as string,
+      description: data.title as string,
+      images: [data.images] as string[],
+      price: Number(data.price) as number,
+      categoryId: data.category as string,
+      condition: data.conditon as ListingCondition,
+      location: data.location as string,
+      sellerId: session?.user.id as string,
+      status: "pending" as ListingStatus,
+      isFeatured: true ,
+      views: 0 as number
+    }
+    const res = await createProduct(payload)
 
     setSubmitted(false)
   }
 
+  useEffect(() => {
+    allCategories()
+  }, [])
 
 
   return (
@@ -72,9 +95,9 @@ export default function CreateListingPage() {
               name="category"
               className={fieldClasses}
             >
-              {categoryOptions.map((option) => (
-                <option key={option.value} value={option.value}>
-                  {option.label}
+              {categories.map((option: ICategory, index) => (
+                <option key={index} value={option?._id}>
+                  {option.name}
                 </option>
               ))}
             </select>

@@ -1,17 +1,14 @@
 "use client"
 
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { Button } from "@/components/common/Button"
 import { Input } from "@/components/common/Input"
-import { StatusBadge } from "@/components/common/StatusBadge"
-import { listings } from "@/lib/sample-listings"
-import { orders } from "@/lib/sample-orders"
-import { receivedOrders } from "@/lib/sample-seller"
-import { users } from "@/lib/sample-users"
-import type { IUser } from "@/lib/type"
+import { allUser, banSpecificUser, promoteSpecificUser } from "@/lib/api/UserApi"
+import { IUser } from "@/lib/type"
+import { ObjectId } from "mongodb"
+import { useRouter } from "next/navigation"
 
-const allOrders = [...orders, ...receivedOrders]
-const userAccounts = users.filter((user) => user.role === "user")
+
 
 function initials(name: string) {
   return name
@@ -22,31 +19,53 @@ function initials(name: string) {
     .toUpperCase()
 }
 
-function formatDate(date: Date) {
-  return date.toLocaleDateString("en-US", { timeZone: "UTC" })
-}
 
 export default function AdminUsersPage() {
+  const router=useRouter()
   const [query, setQuery] = useState("")
-  const [expandedId, setExpandedId] = useState<string | null>(null)
-
-  const normalized = query.trim().toLowerCase()
-  const filtered = normalized
-    ? userAccounts.filter(
-        (user) =>
-          user.name.toLowerCase().includes(normalized) ||
-          user.email.toLowerCase().includes(normalized),
-      )
-    : userAccounts
-
-  function toggleDetails(user: IUser) {
-    const id = user._id?.toString() ?? ""
-    setExpandedId((current) => (current === id ? null : id))
+  const [userData,setUserData]=useState<IUser[]>([])
+  const [notice,setNotice]=useState("")
+  const getAllUser=async()=>{
+    const res=await allUser(query);
+    setUserData(res.data ?? [])
   }
+  const banUser=async(id:ObjectId | undefined, isBanned:boolean)=>{
+    setNotice("")
+    const res=await banSpecificUser(id, isBanned)
+    if(!res.ok){
+      setNotice(res.message ?? "Could not update this user.")
+      return
+    }
+    await getAllUser()
+    router.refresh()
+  }
+  const promoteUser=async(id:ObjectId | undefined)=>{
+    setNotice("")
+    const res=await promoteSpecificUser(id)
+    if(!res.ok){
+      setNotice(res.message ?? "Could not promote this user.")
+      return
+    }
+    await getAllUser()
+    router.refresh()
+  }
+
+  useEffect(()=>{
+    getAllUser();
+  },[query])
 
   return (
     <div className="flex flex-col gap-4">
       <h1 className="text-lg font-semibold tracking-tight">Manage Users</h1>
+
+      {notice && (
+        <p
+          role="alert"
+          className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2.5 text-sm text-destructive"
+        >
+          {notice}
+        </p>
+      )}
 
       <div className="sm:max-w-xs">
         <Input
@@ -58,18 +77,14 @@ export default function AdminUsersPage() {
         />
       </div>
 
-      {filtered.length === 0 ? (
+      {userData.length === 0 ? (
         <p className="rounded-xl border bg-background p-4 text-sm text-muted-foreground">
           No users match your search.
         </p>
       ) : (
         <ul className="flex flex-col gap-3">
-          {filtered.map((user) => {
+          {userData.map((user:IUser) => {
             const id = user._id?.toString() ?? ""
-            const expanded = expandedId === id
-            const userOrders = allOrders.filter(
-              (order) => order.buyerId.toString() === id,
-            )
 
             return (
               <li
@@ -95,94 +110,28 @@ export default function AdminUsersPage() {
                       <p className="mt-0.5 truncate text-xs text-muted-foreground">
                         {user.email}
                       </p>
-                      <p className="mt-1 text-xs text-muted-foreground">
-                        Joined {formatDate(user.createdAt)}
-                      </p>
                     </div>
                   </div>
 
                   <div className="flex flex-wrap gap-2">
                     <Button
+                      href={`/dashboard/admin/users/${id}`}
                       variant="outline"
                       size="sm"
-                      onClick={() => toggleDetails(user)}
                     >
-                      {expanded ? "Hide Details" : "View Details"}
+                      View Details
                     </Button>
-                    <Button variant="outline" size="sm">
+                    <Button variant="outline" size="sm" onClick={()=> banUser(user?._id, !user.isBanned)}>
                       {user.isBanned ? "Unban" : "Ban"}
                     </Button>
-                    {!user.isBanned && (
-                      <Button size="sm">Promote to Seller</Button>
+                    {!user.isBanned && user.role === "user" && (
+                      <Button size="sm" onClick={()=> promoteUser(user?._id)}>
+                        Promote to Seller
+                      </Button>
                     )}
                   </div>
                 </div>
 
-                {expanded && (
-                  <div className="mt-3 flex flex-col gap-3 border-t pt-3">
-                    <dl className="grid gap-x-6 gap-y-1.5 text-sm sm:grid-cols-2">
-                      <div className="flex gap-2">
-                        <dt className="text-muted-foreground">Email:</dt>
-                        <dd>{user.email}</dd>
-                      </div>
-                      <div className="flex gap-2">
-                        <dt className="text-muted-foreground">Role:</dt>
-                        <dd>{user.role}</dd>
-                      </div>
-                      <div className="flex gap-2">
-                        <dt className="text-muted-foreground">Phone:</dt>
-                        <dd>{user.phone ?? "—"}</dd>
-                      </div>
-                      <div className="flex gap-2">
-                        <dt className="text-muted-foreground">Address:</dt>
-                        <dd>{user.address ?? "—"}</dd>
-                      </div>
-                    </dl>
-
-                    <div className="flex flex-col gap-2">
-                      <h2 className="text-xs font-semibold uppercase text-muted-foreground">
-                        Their Orders
-                      </h2>
-                      {userOrders.length === 0 ? (
-                        <p className="text-sm text-muted-foreground">
-                          No orders yet.
-                        </p>
-                      ) : (
-                        <ul className="flex flex-col gap-2">
-                          {userOrders.map((order) => {
-                            const listing = listings.find(
-                              (item) =>
-                                item._id?.toString() ===
-                                order.listingId.toString(),
-                            )
-                            return (
-                              <li
-                                key={order._id?.toString()}
-                                className="flex flex-wrap items-center justify-between gap-2 rounded-lg border px-3 py-2 text-sm"
-                              >
-                                <div className="min-w-0">
-                                  <p className="font-medium">
-                                    {listing?.title ?? order.listingId.toString()}
-                                  </p>
-                                  <p className="text-xs text-muted-foreground">
-                                    {order._id?.toString()} ·{" "}
-                                    {formatDate(order.createdAt)}
-                                  </p>
-                                </div>
-                                <div className="flex shrink-0 items-center gap-2">
-                                  <StatusBadge status={order.paymentStatus} />
-                                  <span className="font-semibold">
-                                    ৳{order.amount.toLocaleString("en-US")}
-                                  </span>
-                                </div>
-                              </li>
-                            )
-                          })}
-                        </ul>
-                      )}
-                    </div>
-                  </div>
-                )}
               </li>
             )
           })}

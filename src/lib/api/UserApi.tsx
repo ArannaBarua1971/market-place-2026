@@ -68,3 +68,35 @@ export const promoteSpecificUser = async (id: ObjectId | undefined) => {
         }
     }
 }
+
+export type SellerInfo = {
+    userId: string
+    businessName: string
+    businessDescription: string
+    nidOrDocument: string
+}
+
+// Sends the seller application (business name, description, NID) to the backend.
+export const sendSellerInfo = async (info: SellerInfo) => {
+    try {
+        const res = await fetch(`${url}/seller-applications`, {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+            },
+            body: JSON.stringify(info),
+        })
+        const data = await res.json().catch(() => null)
+        return {
+            ok: res.ok,
+            message: data?.message,
+            data: data?.data,
+        }
+    } catch (err) {
+        return {
+            ok: false,
+            message: "something went wrong",
+            data: undefined,
+        }
+    }
+}

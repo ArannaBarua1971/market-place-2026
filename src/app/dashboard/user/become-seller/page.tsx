@@ -7,6 +7,8 @@ import type { ObjectId } from "mongodb"
 import { Button } from "@/components/common/Button"
 import { Input } from "@/components/common/Input"
 import { StatusBadge } from "@/components/common/StatusBadge"
+import { authClient } from "@/lib/auth-client"
+import { sendSellerInfo } from "@/lib/api/UserApi"
 import type { ISellerApplication } from "@/lib/type"
 
 const asId = (value: string) => value as unknown as ObjectId
@@ -14,11 +16,18 @@ const asId = (value: string) => value as unknown as ObjectId
 const fieldClasses =
   "w-full min-w-0 rounded-lg border border-input bg-transparent px-2.5 py-1 text-base transition-colors outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:text-sm"
 
-export default function BecomeSellerPage() {
+export default function BecomeSellerPage({
+  heading = "Become a Seller",
+}: {
+  heading?: string
+}) {
   const router = useRouter()
+  const { data: session } = authClient.useSession()
   const [application, setApplication] = useState<ISellerApplication | null>(
     null,
   )
+  const [error, setError] = useState("")
+  const [pending, setPending] = useState(false)
 
   useEffect(() => {
     if (application?.status === "approved") {
@@ -26,23 +35,50 @@ export default function BecomeSellerPage() {
     }
   }, [application, router])
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    const data = new FormData(event.currentTarget)
+    setError("")
 
+    const userId = (session?.user as { id?: string } | undefined)?.id
+    if (!userId) {
+      setError("You need to be logged in to apply.")
+      return
+    }
+
+    const data = new FormData(event.currentTarget)
+    const businessName = String(data.get("businessName") ?? "").trim()
+    const businessDescription = String(data.get("businessDescription") ?? "").trim()
+    const nidOrDocument = String(data.get("nidOrDocument") ?? "").trim()
+
+    setPending(true)
+    const res = await sendSellerInfo({
+      userId,
+      businessName,
+      businessDescription,
+      nidOrDocument,
+    })
+    setPending(false)
+
+    if (!res.ok) {
+      setError(res.message ?? "We couldn't submit your application. Try again.")
+      return
+    }
+
+    // Deliberately no session refetch here: refreshing it would re-open the
+    // layout gate and unmount this page before the message below is seen.
     setApplication({
-      userId: asId("user-1"),
-      businessName: String(data.get("businessName") ?? ""),
-      businessDescription: String(data.get("businessDescription") ?? ""),
-      nidOrDocument: String(data.get("nidOrDocument") ?? ""),
+      userId: asId(userId),
+      businessName,
+      businessDescription,
+      nidOrDocument,
       status: "pending",
-      createdAt: new Date("2026-12-18"),
+      createdAt: new Date(),
     })
   }
 
   return (
     <div className="flex flex-col gap-4">
-      <h1 className="text-lg font-semibold tracking-tight">Become a Seller</h1>
+      <h1 className="text-lg font-semibold tracking-tight">{heading}</h1>
 
       {application ? (
         <ApplicationStatus application={application} />
@@ -92,8 +128,19 @@ export default function BecomeSellerPage() {
             />
           </div>
 
+          {error && (
+            <p
+              role="alert"
+              className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2.5 text-sm text-destructive"
+            >
+              {error}
+            </p>
+          )}
+
           <div>
-            <Button type="submit">Submit Application</Button>
+            <Button type="submit" disabled={pending}>
+              {pending ? "Submitting…" : "Submit Application"}
+            </Button>
           </div>
         </form>
       )}
@@ -112,7 +159,7 @@ function ApplicationStatus({
 
   const note =
     application.status === "pending"
-      ? "Your application is under review. You will be notified once it's approved."
+      ? "Your application has been submitted. Please wait for admin approval."
       : application.status === "approved"
         ? "Your application has been approved. Redirecting to your seller dashboard…"
         : "Your application was not approved."
@@ -135,7 +182,15 @@ function ApplicationStatus({
           {application.businessDescription}
         </p>
 
-        <p className="mt-3 border-t pt-3 text-sm">{note}</p>
+        <p
+          className={
+            application.status === "pending"
+              ? "mt-4 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2.5 text-sm font-medium text-amber-700 dark:text-amber-400"
+              : "mt-3 border-t pt-3 text-sm"
+          }
+        >
+          {note}
+        </p>
 
         {application.status === "approved" && (
           <Link

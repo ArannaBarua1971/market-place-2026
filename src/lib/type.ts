@@ -59,7 +59,9 @@ export interface IUser {
   sellerStatus?: SellerStatus;
   businessName?: string;
   businessDescription?: string;
+  nid?: string;
   isBanned: boolean;
+  suspended?: boolean;
   wishlist: ObjectId[]; // Listing IDs
   createdAt: Date;
   updatedAt: Date;

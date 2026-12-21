@@ -34,7 +34,6 @@ export const auth = betterAuth({
       sellerStatus: {
         type: "string",
         required: false,
-        input: false,
       },
       businessName: {
         type: "string",
@@ -43,6 +42,11 @@ export const auth = betterAuth({
       businessDescription: {
         type: "string",
         required: false,
+      },
+      nid: {
+        type: "string",
+        required: false,
+        input: false,
       },
       profileImage: {
         type: "string",

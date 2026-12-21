@@ -83,6 +83,7 @@ export default function RegisterPage() {
       email: email.trim(),
       password,
       image: image || undefined,
+      sellerStatus:role==="seller"?"pending":null
     }
     const { error: authError } = await authClient.signUp.email(payload)
     setPending(false)

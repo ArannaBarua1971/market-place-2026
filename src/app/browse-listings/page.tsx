@@ -1,10 +1,10 @@
 "use client"
 
-import { useMemo, useState } from "react"
+import { useEffect, useState } from "react"
 import { Input } from "@/components/common/Input"
 import { ProductCard } from "@/components/common/ProductCard"
-import { listings } from "@/lib/sample-listings"
-import type { ListingCondition } from "@/lib/type"
+import { getApprovedProducts } from "@/lib/api/ProductsApi"
+import type { IListing, ListingCondition } from "@/lib/type"
 
 const conditions: { value: ListingCondition; label: string }[] = [
   { value: "new", label: "New" },
@@ -13,7 +13,9 @@ const conditions: { value: ListingCondition; label: string }[] = [
   { value: "refurbished", label: "Refurbished" },
 ]
 
-const sortOptions = [
+type BrowseSort = "newest" | "popular" | "price-asc" | "price-desc"
+
+const sortOptions: { value: BrowseSort; label: string }[] = [
   { value: "newest", label: "Newest" },
   { value: "popular", label: "Most popular (views)" },
   { value: "price-asc", label: "Price: low to high" },
@@ -29,41 +31,39 @@ export default function BrowseListingsPage() {
   const [minPrice, setMinPrice] = useState("")
   const [maxPrice, setMaxPrice] = useState("")
   const [condition, setCondition] = useState<ListingCondition | "">("")
-  const [sort, setSort] = useState("newest")
+  const [sort, setSort] = useState<BrowseSort>("newest")
 
-  const results = useMemo(() => {
-    const q = query.trim().toLowerCase()
-    const loc = location.trim().toLowerCase()
-    const min = minPrice === "" ? null : Number(minPrice)
-    const max = maxPrice === "" ? null : Number(maxPrice)
+  // Only approved listings are shown here — the API does the searching,
+  // filtering and sorting (refetched, debounced, whenever a filter changes).
+  const [listings, setListings] = useState<IListing[]>([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
 
-    const filtered = listings.filter((listing) => {
-      if (
-        q &&
-        !`${listing.title} ${listing.description}`.toLowerCase().includes(q)
-      ) {
-        return false
+  useEffect(() => {
+    let cancelled = false
+    const timer = setTimeout(async () => {
+      setLoading(true)
+      const res = await getApprovedProducts({
+        search: query.trim() || undefined,
+        location: location.trim() || undefined,
+        condition: condition || undefined,
+        minPrice: minPrice || undefined,
+        maxPrice: maxPrice || undefined,
+        // the API calls "most popular" sort "views"
+        sort: sort === "popular" ? "views" : sort,
+      })
+      if (cancelled) return
+      if (res.ok && res.data) {
+        setListings(res.data)
+        setError(null)
+      } else {
+        setError(res.message ?? "could not load listings")
       }
-      if (loc && !listing.location.toLowerCase().includes(loc)) return false
-      if (condition && listing.condition !== condition) return false
-      if (min !== null && !Number.isNaN(min) && listing.price < min)
-        return false
-      if (max !== null && !Number.isNaN(max) && listing.price > max)
-        return false
-      return true
-    })
-
-    switch (sort) {
-      case "price-asc":
-        return filtered.sort((a, b) => a.price - b.price)
-      case "price-desc":
-        return filtered.sort((a, b) => b.price - a.price)
-      case "popular":
-        return filtered.sort((a, b) => b.views - a.views)
-      default:
-        return filtered.sort(
-          (a, b) => b.createdAt.getTime() - a.createdAt.getTime(),
-        )
+      setLoading(false)
+    }, 300)
+    return () => {
+      cancelled = true
+      clearTimeout(timer)
     }
   }, [query, location, minPrice, maxPrice, condition, sort])
 
@@ -162,7 +162,7 @@ export default function BrowseListingsPage() {
             <select
               id="sort"
               value={sort}
-              onChange={(event) => setSort(event.target.value)}
+              onChange={(event) => setSort(event.target.value as BrowseSort)}
               className={selectClasses}
             >
               {sortOptions.map((option) => (
@@ -174,10 +174,20 @@ export default function BrowseListingsPage() {
           </div>
         </div>
 
-        {/* Results */}
-        {results.length > 0 ? (
+        {error && (
+          <p className="mt-6 rounded-xl border border-destructive/40 bg-destructive/10 p-4 text-sm text-destructive">
+            {error}
+          </p>
+        )}
+
+        {/* Results — approved listings only */}
+        {loading && listings.length === 0 ? (
+          <p className="mt-10 text-center text-sm text-muted-foreground">
+            Loading listings…
+          </p>
+        ) : listings.length > 0 ? (
           <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-            {results.map((listing) => (
+            {listings.map((listing) => (
               <ProductCard key={String(listing._id)} listing={listing} />
             ))}
           </div>

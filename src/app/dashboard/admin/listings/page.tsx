@@ -1,20 +1,22 @@
 "use client"
 
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { Star, Trash2 } from "lucide-react"
 import { Button } from "@/components/common/Button"
 import { Input } from "@/components/common/Input"
 import { StatusBadge } from "@/components/common/StatusBadge"
-import { listings } from "@/lib/sample-listings"
-import { reviewListings } from "@/lib/sample-admin"
+import {
+  getAllProducts,
+  reviewProduct,
+  setProductFeatured,
+  removeProduct,
+} from "@/lib/api/ProductsApi"
 import { users } from "@/lib/sample-users"
 import { cn } from "@/lib/utils"
-import type { ListingStatus } from "@/lib/type"
+import type { IListing, ListingStatus } from "@/lib/type"
 
 const fieldClasses =
   "w-full min-w-0 rounded-lg border border-input bg-transparent px-2.5 py-1 text-base transition-colors outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:text-sm"
-
-const allListings = [...listings, ...reviewListings]
 
 const statusOptions: Array<"all" | ListingStatus> = [
   "all",
@@ -35,8 +37,8 @@ const sortOptions: Array<{ value: Sort; label: string }> = [
   { value: "views", label: "Most viewed" },
 ]
 
-function formatDate(date: Date) {
-  return date.toLocaleDateString("en-US", { timeZone: "UTC" })
+function formatDate(date?: Date | string) {
+  return date ? new Date(date).toLocaleDateString("en-US", { timeZone: "UTC" }) : "—"
 }
 
 export default function AdminListingsPage() {
@@ -44,32 +46,82 @@ export default function AdminListingsPage() {
   const [status, setStatus] = useState<"all" | ListingStatus>("all")
   const [sort, setSort] = useState<Sort>("newest")
 
-  const normalized = query.trim().toLowerCase()
+  const [listings, setListings] = useState<IListing[]>([])
+  const [loading, setLoading] = useState(true)
+  const [notice, setNotice] = useState<string | null>(null)
+  // Bumped after every successful mutation so the list refetches.
+  const [version, setVersion] = useState(0)
 
-  const filtered = allListings
-    .filter(
-      (listing) =>
-        !normalized || listing.title.toLowerCase().includes(normalized),
-    )
-    .filter((listing) => status === "all" || listing.status === status)
-    .sort((a, b) => {
-      switch (sort) {
-        case "oldest":
-          return a.createdAt.getTime() - b.createdAt.getTime()
-        case "price-desc":
-          return b.price - a.price
-        case "price-asc":
-          return a.price - b.price
-        case "views":
-          return b.views - a.views
-        default:
-          return b.createdAt.getTime() - a.createdAt.getTime()
+  const search = query.trim()
+
+  // The backend does the searching, filtering and sorting — refetch
+  // (debounced) whenever a control changes or a mutation succeeds.
+  useEffect(() => {
+    let cancelled = false
+    const timer = setTimeout(async () => {
+      setLoading(true)
+      const res = await getAllProducts({
+        search: search || undefined,
+        status: status !== "all" ? status : undefined,
+        sort,
+      })
+      if (cancelled) return
+      if (res.ok && res.data) {
+        setListings(res.data)
+        setNotice(null)
+      } else {
+        setNotice(res.message ?? "could not load listings")
       }
-    })
+      setLoading(false)
+    }, 300)
+    return () => {
+      cancelled = true
+      clearTimeout(timer)
+    }
+  }, [search, status, sort, version])
+
+  // Runs an API mutation, surfaces its message on failure and
+  // triggers a refetch on success.
+  const runAction = async (
+    action: () => Promise<{ ok: boolean; message?: string }>,
+  ) => {
+    setNotice(null)
+    const res = await action()
+    if (!res.ok) {
+      setNotice(res.message ?? "something went wrong")
+      return
+    }
+    setVersion((v) => v + 1)
+  }
+
+  const handleReview = (listing: IListing, action: "approve" | "reject") => {
+    const id = listing._id?.toString()
+    if (!id) return
+    runAction(() => reviewProduct(id, action))
+  }
+
+  const handleFeature = (listing: IListing) => {
+    const id = listing._id?.toString()
+    if (!id) return
+    runAction(() => setProductFeatured(id, !listing.isFeatured))
+  }
+
+  const handleRemove = (listing: IListing) => {
+    const id = listing._id?.toString()
+    if (!id) return
+    if (!window.confirm(`Remove "${listing.title}"?`)) return
+    runAction(() => removeProduct(id))
+  }
 
   return (
     <div className="flex flex-col gap-4">
       <h1 className="text-lg font-semibold tracking-tight">Manage Listings</h1>
+
+      {notice && (
+        <p className="rounded-xl border border-destructive/40 bg-destructive/10 p-4 text-sm text-destructive">
+          {notice}
+        </p>
+      )}
 
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         <Input
@@ -107,13 +159,17 @@ export default function AdminListingsPage() {
         </select>
       </div>
 
-      {filtered.length === 0 ? (
+      {loading && listings.length === 0 ? (
+        <p className="rounded-xl border bg-background p-4 text-sm text-muted-foreground">
+          Loading listings…
+        </p>
+      ) : listings.length === 0 ? (
         <p className="rounded-xl border bg-background p-4 text-sm text-muted-foreground">
           No listings match your filters.
         </p>
       ) : (
         <ul className="flex flex-col gap-3">
-          {filtered.map((listing) => {
+          {listings.map((listing) => {
             const seller = users.find(
               (user) => user._id?.toString() === listing.sellerId.toString(),
             )
@@ -153,13 +209,23 @@ export default function AdminListingsPage() {
                     <div className="flex flex-wrap gap-2">
                       {listing.status === "pending" && (
                         <>
-                          <Button size="sm">Approve</Button>
-                          <Button variant="destructive" size="sm">
+                          <Button size="sm" onClick={() => handleReview(listing, "approve")}>
+                            Approve
+                          </Button>
+                          <Button
+                            variant="destructive"
+                            size="sm"
+                            onClick={() => handleReview(listing, "reject")}
+                          >
                             Reject
                           </Button>
                         </>
                       )}
-                      <Button variant="outline" size="sm">
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => handleFeature(listing)}
+                      >
                         <Star
                           className={cn(
                             "size-3.5",
@@ -168,9 +234,12 @@ export default function AdminListingsPage() {
                         />
                         {listing.isFeatured ? "Unfeature" : "Feature"}
                       </Button>
-                      <Button variant="destructive" size="sm">
+                      <Button
+                        variant="destructive"
+                        size="sm"
+                        onClick={() => handleRemove(listing)}
+                      >
                         <Trash2 />
-                        Remove
                       </Button>
                     </div>
                   </div>

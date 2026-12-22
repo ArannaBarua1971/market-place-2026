@@ -1,6 +1,6 @@
 "use client"
 
-import { Suspense, useState, type FormEvent } from "react"
+import { Suspense, useEffect, useState, type FormEvent } from "react"
 import Link from "next/link"
 import { useParams } from "next/navigation"
 import { ArrowLeft } from "lucide-react"
@@ -8,7 +8,10 @@ import { Button } from "@/components/common/Button"
 import { Input } from "@/components/common/Input"
 import { StatusBadge } from "@/components/common/StatusBadge"
 import { conditionLabels } from "@/components/common/ProductCard"
-import { categoryOptions, receivedOrders, sellerListings } from "@/lib/sample-seller"
+import { authClient } from "@/lib/auth-client"
+import CategoryApi from "@/lib/api/CategoryApi"
+import { getSellerProducts, updateProduct } from "@/lib/api/ProductsApi"
+import type { ICategory, IListing, ListingCondition } from "@/lib/type"
 
 const fieldClasses =
   "w-full min-w-0 rounded-lg border border-input bg-transparent px-2.5 py-1 text-base transition-colors outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:text-sm"
@@ -40,31 +43,139 @@ function BackLink() {
   )
 }
 
+// Reads picked image files as data URLs so they can be stored as strings.
+const toDataUrl = (file: File) =>
+  new Promise<string>((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onload = () => resolve(String(reader.result))
+    reader.onerror = () => reject(reader.error)
+    reader.readAsDataURL(file)
+  })
+
 function EditListing() {
   const params = useParams<{ id: string }>()
-  const listing = sellerListings.find(
-    (item) => item._id?.toString() === params?.id,
-  )
+  const { data: session, isPending } = authClient.useSession()
+  const sellerId = session?.user.id
+
+  const [listing, setListing] = useState<IListing | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [notice, setNotice] = useState<string | null>(null)
   const [saved, setSaved] = useState(false)
+  const [categories, setCategories] = useState<ICategory[]>([])
+
+  // Categories for the dropdown.
+  useEffect(() => {
+    ;(async () => {
+      const res = await CategoryApi.getCategory()
+      if (res.data) setCategories(res.data)
+    })()
+  }, [])
+
+  // Load the listing from the API (one of the seller's own listings).
+  useEffect(() => {
+    if (!sellerId) return
+    let cancelled = false
+    ;(async () => {
+      setLoading(true)
+      const res = await getSellerProducts(sellerId)
+      if (cancelled) return
+      if (res.ok) {
+        const found =
+          (res.data as IListing[] | undefined)?.find(
+            (item) => item._id?.toString() === params?.id,
+          ) ?? null
+        setListing(found)
+        setNotice(found ? null : "Listing not found.")
+      } else {
+        setNotice(res.message ?? "could not load listing")
+      }
+      setLoading(false)
+    })()
+    return () => {
+      cancelled = true
+    }
+  }, [sellerId, isPending, params?.id])
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (!listing) return
+    const id = listing._id?.toString()
+    if (!id) return
+
+    const formData = new FormData(event.currentTarget)
+
+    // New images become data URLs; with no new file the current images stay.
+    let images = listing.images
+    const files = formData
+      .getAll("images")
+      .filter((entry): entry is File => entry instanceof File && entry.size > 0)
+    if (files.length > 0) {
+      try {
+        images = await Promise.all(files.map(toDataUrl))
+      } catch {
+        setNotice("could not read the selected images")
+        return
+      }
+    }
+
+    const payload: Partial<IListing> = {
+      title: String(formData.get("title") ?? ""),
+      description: String(formData.get("description") ?? ""),
+      categoryId: String(formData.get("category") ?? ""),
+      condition: String(formData.get("condition") ?? "") as ListingCondition,
+      price: Number(formData.get("price")),
+      location: String(formData.get("location") ?? ""),
+      images,
+    }
+
+    const res = await updateProduct(id, payload)
+    if (!res.ok) {
+      setNotice(res.message ?? "something went wrong")
+      return
+    }
+    setListing((res.data as IListing | undefined) ?? listing)
+    setNotice(null)
+    setSaved(true)
+  }
+
+  if (isPending) {
+    return (
+      <div className="flex flex-col gap-4">
+        <BackLink />
+        <p className="text-sm text-muted-foreground">Loading listing…</p>
+      </div>
+    )
+  }
+
+  if (!sellerId) {
+    return (
+      <div className="flex flex-col gap-4">
+        <BackLink />
+        <p className="text-sm text-muted-foreground">
+          Sign in to edit your listing.
+        </p>
+      </div>
+    )
+  }
+
+  if (loading) {
+    return (
+      <div className="flex flex-col gap-4">
+        <BackLink />
+        <p className="text-sm text-muted-foreground">Loading listing…</p>
+      </div>
+    )
+  }
 
   if (!listing) {
     return (
       <div className="flex flex-col gap-4">
         <BackLink />
-        <p className="text-sm text-muted-foreground">Listing not found.</p>
+        <p className="text-sm text-muted-foreground">
+          {notice ?? "Listing not found."}
+        </p>
       </div>
     )
-  }
-
-  const confirmedOrders = receivedOrders.filter(
-    (order) =>
-      order.listingId.toString() === listing._id?.toString() &&
-      order.status === "confirmed",
-  ).length
-
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    setSaved(true)
   }
 
   if (saved) {
@@ -101,12 +212,10 @@ function EditListing() {
       <BackLink />
       <h1 className="text-lg font-semibold tracking-tight">Edit Listing</h1>
 
-      {confirmedOrders > 0 && (
-        <div className="rounded-xl border bg-muted p-3 text-sm leading-relaxed">
-          This listing has {confirmedOrders} confirmed{" "}
-          {confirmedOrders === 1 ? "order" : "orders"}. Updating it won&apos;t
-          change orders that buyers have already placed.
-        </div>
+      {notice && (
+        <p className="rounded-xl border border-destructive/40 bg-destructive/10 p-4 text-sm text-destructive">
+          {notice}
+        </p>
       )}
 
       <form
@@ -148,11 +257,11 @@ function EditListing() {
               id="category"
               name="category"
               className={fieldClasses}
-              defaultValue={listing.categoryId.toString()}
+              defaultValue={listing.categoryId}
             >
-              {categoryOptions.map((option) => (
-                <option key={option.value} value={option.value}>
-                  {option.label}
+              {categories.map((option) => (
+                <option key={option._id?.toString()} value={option._id?.toString()}>
+                  {option.name}
                 </option>
               ))}
             </select>
@@ -223,6 +332,10 @@ function EditListing() {
             accept="image/*"
             className="mt-2"
           />
+          <p className="text-xs text-muted-foreground">
+            Pick new images to replace the current ones, or leave empty to keep
+            them.
+          </p>
         </div>
 
         <div>

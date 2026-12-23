@@ -1,19 +1,18 @@
 "use client"
 
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { Button } from "@/components/common/Button"
 import { Input } from "@/components/common/Input"
 import { StatusBadge } from "@/components/common/StatusBadge"
 import { listings } from "@/lib/sample-listings"
-import { orders } from "@/lib/sample-orders"
-import { receivedOrders } from "@/lib/sample-seller"
+
 import { users } from "@/lib/sample-users"
-import type { OrderStatus, PaymentStatus } from "@/lib/type"
+import { IOrder, type OrderStatus, type PaymentStatus } from "@/lib/type"
+import { getAllOrders } from "@/lib/api/OrderApi"
 
 const fieldClasses =
   "w-full min-w-0 rounded-lg border border-input bg-transparent px-2.5 py-1 text-base transition-colors outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:text-sm"
 
-const allOrders = [...orders, ...receivedOrders]
 
 const statusOptions: Array<"all" | OrderStatus> = [
   "all",
@@ -41,40 +40,32 @@ const dateOptions: Array<{ value: DateRange; label: string }> = [
   { value: "30", label: "Last 30 days" },
 ]
 
-function formatDate(date: Date) {
-  return date.toLocaleDateString("en-US", { timeZone: "UTC" })
-}
+// function formatDate(date: Date) {
+//   return date.toLocaleDateString("en-US", { timeZone: "UTC" })
+// }
 
 export default function AdminOrdersPage() {
   const [query, setQuery] = useState("")
-  const [status, setStatus] = useState<"all" | OrderStatus>("all")
-  const [payment, setPayment] = useState<"all" | PaymentStatus>("all")
-  const [dateRange, setDateRange] = useState<DateRange>("any")
+  const [status, setStatus] = useState<OrderStatus | undefined>(undefined)
+  const [payment, setPayment] = useState<PaymentStatus | undefined>(undefined)
+  const [orders,setOrders]=useState<IOrder[]>([])
+  // const [dateRange, setDateRange] = useState<DateRange>("any")
 
-  const normalized = query.trim().toLowerCase()
-  const cutoff =
-    dateRange === "any"
-      ? null
-      : Date.now() - Number(dateRange) * 24 * 60 * 60 * 1000
+  const getAllOrderData=async ()=>{
+    const Query={
+      search:query,
+      status:status,
+      paymentStatus:payment
+    }
+    console.log(Query)
+    const res=await getAllOrders(Query)
+    if(res.ok)setOrders(res.data)
+    else setOrders([])
+  }
 
-  const filtered = allOrders
-    .filter((order) => {
-      if (!normalized) return true
-      const id = order._id?.toString().toLowerCase() ?? ""
-      const buyer = users.find(
-        (user) => user._id?.toString() === order.buyerId.toString(),
-      )
-      return (
-        id.includes(normalized) ||
-        (buyer?.name.toLowerCase().includes(normalized) ?? false) ||
-        (buyer?.email.toLowerCase().includes(normalized) ?? false)
-      )
-    })
-    .filter((order) => status === "all" || order.status === status)
-    .filter((order) => payment === "all" || order.paymentStatus === payment)
-    .filter((order) => !cutoff || order.createdAt.getTime() >= cutoff)
-    .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
-
+  useEffect(()=>{
+    getAllOrderData()
+  },[query,status,payment])
   return (
     <div className="flex flex-col gap-4">
       <h1 className="text-lg font-semibold tracking-tight">Manage Orders</h1>
@@ -92,11 +83,11 @@ export default function AdminOrdersPage() {
           className={fieldClasses}
           value={status}
           onChange={(event) =>
-            setStatus(event.target.value as "all" | OrderStatus)
+            setStatus(event.target.value as undefined | OrderStatus)
           }
         >
           {statusOptions.map((option) => (
-            <option key={option} value={option}>
+            <option key={option} value={option=="all"? "" :option}>
               {option === "all" ? "All order statuses" : option}
             </option>
           ))}
@@ -106,16 +97,16 @@ export default function AdminOrdersPage() {
           className={fieldClasses}
           value={payment}
           onChange={(event) =>
-            setPayment(event.target.value as "all" | PaymentStatus)
+            setPayment(event.target.value as undefined | PaymentStatus)
           }
         >
           {paymentOptions.map((option) => (
-            <option key={option} value={option}>
-              {option === "all" ? "All payment statuses" : option}
+            <option key={option} value={option=="all"?"":option}>
+              {option ==="all" ? "All payment statuses" : option}
             </option>
           ))}
         </select>
-        <select
+        {/* <select
           aria-label="Filter by date"
           className={fieldClasses}
           value={dateRange}
@@ -126,16 +117,16 @@ export default function AdminOrdersPage() {
               {option.label}
             </option>
           ))}
-        </select>
+        </select> */}
       </div>
 
-      {filtered.length === 0 ? (
+      {orders.length === 0 ? (
         <p className="rounded-xl border bg-background p-4 text-sm text-muted-foreground">
           No orders match your filters.
         </p>
       ) : (
         <ul className="flex flex-col gap-3">
-          {filtered.map((order) => {
+          {orders.map((order) => {
             const listing = listings.find(
               (item) => item._id?.toString() === order.listingId.toString(),
             )
@@ -157,7 +148,7 @@ export default function AdminOrdersPage() {
                     />
                     <div className="min-w-0">
                       <p className="text-xs text-muted-foreground">
-                        {order._id?.toString()} · {formatDate(order.createdAt)}
+                        {/* {order._id?.toString()} · {formatDate(order.createdAt)} */}
                       </p>
                       <p className="mt-0.5 truncate text-sm font-medium sm:text-base">
                         {listing?.title ?? order.listingId.toString()}
@@ -179,7 +170,7 @@ export default function AdminOrdersPage() {
                     </p>
                     <div className="flex flex-wrap gap-2">
                       <Button
-                        href={`/dashboard/user/orders/${order._id?.toString()}`}
+                        href={`/dashboard/admin/orders/${order._id?.toString()}`}
                         variant="outline"
                         size="sm"
                       >

@@ -10,6 +10,7 @@ import { cn } from "@/lib/utils"
 import { IListing, IReview } from "@/lib/type"
 import { getProductsDetails } from "@/lib/api/ProductsApi"
 import PaymentBox from "@/app/components/payment/PaymentBox"
+import PlaceOrderSection from "@/app/components/order/PlaceOrderSection"
 
 export default function ListingDetailPage() {
   return (
@@ -155,8 +156,9 @@ function ListingDetail() {
           )}
         </div>
 
-        {/* payment */}
-        <PaymentBox price={listing.price} />
+        {/* placed order */}
+        <PlaceOrderSection listing={listing} />
+
       </div>
     </section>
   )

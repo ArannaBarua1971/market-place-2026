@@ -52,6 +52,7 @@ export default function BrowseListingsPage() {
         // the API calls "most popular" sort "views"
         sort: sort === "popular" ? "views" : sort,
       })
+      console.log(res)
       if (cancelled) return
       if (res.ok && res.data) {
         setListings(res.data)

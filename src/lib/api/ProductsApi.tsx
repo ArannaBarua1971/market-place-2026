@@ -56,6 +56,21 @@ export const getApprovedProducts = async (query?: ListingQuery) => {
         return { ok: false, message: "something went wrong", data: [] }
     }
 }
+export const getProductsDetails = async (id:string) => {
+    try {
+        const res = await fetch(
+            `${url}/products/${id}/details`,
+        )
+        const data = await res.json().catch(() => null)
+        return {
+            ok: res.ok,
+            message: data?.message,
+            data: res.ok ? data?.data : [],
+        }
+    } catch {
+        return { ok: false, message: "something went wrong", data: [] }
+    }
+}
 
 export const getFeaturedProducts = async (query?: ListingQuery) => {
     try {
@@ -76,7 +91,7 @@ export const getFeaturedProducts = async (query?: ListingQuery) => {
 export const getSellerProducts = async (sellerId: string, query?: ListingQuery) => {
     try {
         const res = await fetch(
-            `${url}/products/${sellerId}${buildQuery(query)}`,
+            `${url}/products/${sellerId}${buildQuery(query)}/seller`,
         )
         const data = await res.json().catch(() => null)
         return {

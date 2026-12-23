@@ -1,14 +1,15 @@
 "use client"
 
-import { Suspense, useState } from "react"
+import { Suspense, useEffect, useState } from "react"
 import Link from "next/link"
 import { useParams } from "next/navigation"
 import { ArrowLeft, Eye, MapPin } from "lucide-react"
 import { conditionLabels } from "@/components/common/ProductCard"
 import { ReviewCard } from "@/components/common/ReviewCard"
-import { listings } from "@/lib/sample-listings"
-import { reviews } from "@/lib/sample-reviews"
 import { cn } from "@/lib/utils"
+import { IListing, IReview } from "@/lib/type"
+import { getProductsDetails } from "@/lib/api/ProductsApi"
+import PaymentBox from "@/app/components/payment/PaymentBox"
 
 export default function ListingDetailPage() {
   return (
@@ -43,8 +44,17 @@ function BackLink() {
 
 function ListingDetail() {
   const params = useParams<{ id: string }>()
-  const listing = listings.find((item) => item._id?.toString() === params?.id)
+  const [listing, setListing] = useState<IListing>()
   const [activeImage, setActiveImage] = useState(0)
+  const [listingReviews, setListingReviews] = useState<IReview[]>([])
+
+  const getProductData = async () => {
+    const res = await getProductsDetails(params.id)
+    setListing(res.data[0])
+  }
+  useEffect(() => {
+    getProductData()
+  }, [])
 
   if (!listing) {
     return (
@@ -57,9 +67,6 @@ function ListingDetail() {
     )
   }
 
-  const listingReviews = reviews.filter(
-    (review) => review.listingId.toString() === params?.id,
-  )
 
   return (
     <section className="mx-auto w-full max-w-7xl px-4 py-8">
@@ -132,19 +139,24 @@ function ListingDetail() {
           </div>
         </div>
       </div>
+      <div className="flex justify-between">
 
-      {/* Reviews */}
-      <div className="mt-8">
-        <h2 className="text-base font-semibold">Reviews</h2>
-        {listingReviews.length > 0 ? (
-          <div className="mt-3 grid gap-3 sm:grid-cols-2">
-            {listingReviews.map((review) => (
-              <ReviewCard key={String(review._id)} review={review} />
-            ))}
-          </div>
-        ) : (
-          <p className="mt-3 text-sm text-muted-foreground">No reviews yet.</p>
-        )}
+        {/* Reviews */}
+        <div className="mt-8">
+          <h2 className="text-base font-semibold">Reviews</h2>
+          {listingReviews.length > 0 ? (
+            <div className="mt-3 grid gap-3 sm:grid-cols-2">
+              {listingReviews.map((review) => (
+                <ReviewCard key={String(review._id)} review={review} />
+              ))}
+            </div>
+          ) : (
+            <p className="mt-3 text-sm text-muted-foreground">No reviews yet.</p>
+          )}
+        </div>
+
+        {/* payment */}
+        <PaymentBox price={listing.price} />
       </div>
     </section>
   )

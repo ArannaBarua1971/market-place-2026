@@ -127,20 +127,11 @@ export default function AdminOrdersPage() {
       ) : (
         <ul className="flex flex-col gap-3">
           {orders.map((order) => {
-            const listing = listings.find(
-              (item) => item._id?.toString() === order.listingId.toString(),
-            )
-            const buyer = users.find(
-              (user) => user._id?.toString() === order.buyerId.toString(),
-            )
-            const seller = users.find(
-              (user) => user._id?.toString() === order.sellerId.toString(),
-            )
 
             return (
               <li key={order._id?.toString()} className="rounded-xl border bg-background p-4">
                 <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div className="flex min-w-0 gap-3">
+                  {/* <div className="flex min-w-0 gap-3">
                     <img
                       src={listing?.images[0]}
                       alt={listing?.title ?? ""}
@@ -148,7 +139,7 @@ export default function AdminOrdersPage() {
                     />
                     <div className="min-w-0">
                       <p className="text-xs text-muted-foreground">
-                        {/* {order._id?.toString()} · {formatDate(order.createdAt)} */}
+                        {order._id?.toString()} · {formatDate(order.createdAt)}
                       </p>
                       <p className="mt-0.5 truncate text-sm font-medium sm:text-base">
                         {listing?.title ?? order.listingId.toString()}
@@ -162,7 +153,7 @@ export default function AdminOrdersPage() {
                         <StatusBadge status={order.status} />
                       </div>
                     </div>
-                  </div>
+                  </div> */}
 
                   <div className="flex flex-col items-start gap-2 sm:items-end">
                     <p className="text-base font-semibold">

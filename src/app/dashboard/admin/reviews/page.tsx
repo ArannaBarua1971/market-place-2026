@@ -31,7 +31,7 @@ export default function AdminReviewsPage() {
             (user) => user._id?.toString() === review.reviewerId.toString(),
           )
           const listing = listings.find(
-            (item) => item._id?.toString() === review.listingId.toString(),
+            (item:any) => item._id?.toString() === review.listingId.toString(),
           )
 
           return (

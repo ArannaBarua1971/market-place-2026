@@ -6,7 +6,7 @@ const asId = (value: string) => value as unknown as ObjectId
 const daysAgo = (days: number) =>
   new Date(Date.now() - days * 24 * 60 * 60 * 1000)
 
-export const listings: IListing[] = [
+export const listings:any= [
   {
     _id: asId("listing-1"),
     title: "iPhone 13 Pro 256GB",

@@ -16,7 +16,7 @@ export default function PurchasesPage() {
       <ul className="flex flex-col gap-3">
         {recentOrders.map((order) => {
           const listing = listings.find(
-            (item) => item._id?.toString() === order.listingId.toString(),
+            (item:any) => item._id?.toString() === order.listingId.toString(),
           )
 
           return (

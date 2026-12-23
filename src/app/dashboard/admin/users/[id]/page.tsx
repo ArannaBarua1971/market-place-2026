@@ -159,7 +159,7 @@ function UserDetail() {
               <ul className="flex flex-col gap-3">
                 {userOrders.map((order) => {
                   const listing = listings.find(
-                    (item) =>
+                    (item:any) =>
                       item._id?.toString() === order.listingId.toString(),
                   )
                   const seller = users.find(

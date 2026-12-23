@@ -12,7 +12,7 @@ const ownListing = (
   status: IListing["status"],
   createdAt: string,
 ): IListing => {
-  const base = listings.find((item) => item._id?.toString() === id)
+  const base = listings.find((item:any) => item._id?.toString() === id)
   if (!base) throw new Error(`sample listing ${id} not found`)
 
   return {

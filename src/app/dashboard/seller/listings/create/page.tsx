@@ -38,7 +38,7 @@ export default function CreateListingPage() {
       location: data.location as string,
       sellerId: session?.user.id as string,
       status: "pending" as ListingStatus,
-      isFeatured: true ,
+      isFeatured: true,
       views: 0 as number
     }
     const res = await createProduct(payload)
@@ -86,22 +86,25 @@ export default function CreateListingPage() {
         </div>
 
         <div className="grid gap-4 sm:grid-cols-2">
-          <div className="flex flex-col gap-1.5">
-            <label htmlFor="category" className="text-sm font-medium">
-              Category
-            </label>
-            <select
-              id="category"
-              name="category"
-              className={fieldClasses}
-            >
-              {categories.map((option: ICategory, index) => (
-                <option key={index} value={option?._id}>
-                  {option.name}
-                </option>
-              ))}
-            </select>
-          </div>
+          {categories.length > 0 && (
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor="category" className="text-sm font-medium">
+                Category
+              </label>
+
+              <select
+                id="category"
+                name="category"
+                className={fieldClasses}
+              >
+                {categories.map((option: ICategory) => (
+                  <option key={option._id?.toString()} value={option._id?.toString()}>
+                    {option.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
 
           <div className="flex flex-col gap-1.5">
             <label htmlFor="condition" className="text-sm font-medium">

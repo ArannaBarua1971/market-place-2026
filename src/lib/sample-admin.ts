@@ -7,7 +7,7 @@ const asId = (value: string) => value as unknown as ObjectId
 // (pending approval / rejected) — kept separate from sample-listings
 // so they never appear on the public browse page.
 
-export const reviewListings: IListing[] = [
+export const reviewListings: any = [
   {
     _id: asId("listing-9"),
     title: "JBL Flip 6 portable speaker",

@@ -1,13 +1,9 @@
 
-"use client";
-
-import React, { useState } from "react";
-import { CreditCard, Wallet, ShieldCheck, Lock } from "lucide-react";
-import { IListing } from "@/lib/type";
 import { Button } from "@/components/ui/button";
+import { Lock, ShieldCheck } from "lucide-react";
 
-function PaymentBox({ price }: { price: number }) {
-    const [paymentMethod, setPaymentMethod] = useState("card");
+function PaymentBox({ price,orderId,productId }: { price: number,orderId:string ,productId:string}) {
+
 
     return (
         <div className="w-full max-w-md rounded-2xl border border-neutral-200 bg-white p-6 text-black shadow-sm">
@@ -37,6 +33,8 @@ function PaymentBox({ price }: { price: number }) {
             {/* Pay Button */}
             <form action="/api/checkout_sessions" method="POST">
                 <input type="number" defaultValue={price} name="price"  hidden/>
+                <input type="text" defaultValue={orderId} name="orderId"  hidden/>
+                <input type="text" defaultValue={productId} name="productId"  hidden/>
                 <section>
                     <Button className="w-full" type="submit" role="link">
                         <Lock size={16} />

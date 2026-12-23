@@ -274,7 +274,7 @@ function OrderDetail({
           {/* Payment */}
           {order.paymentStatus === "unpaid" &&
             order.status === "pending" && (
-              <PaymentBox price={order.amount} />
+              <PaymentBox price={order.amount} orderId={String(order?._id)} productId={String(order.productDetails._id)}/>
             )}
 
           {/* Order timeline */}

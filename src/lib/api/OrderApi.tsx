@@ -60,6 +60,45 @@ export const getUserOrders = async (id:string |undefined) => {
         return { ok: false, message: "something went wrong", data: undefined }
     }
 }
+export const getSellerOrders = async (id:string |undefined) => {
+    try {
+        const res = await fetch(`${url}/orders/${id}/seller`)
+        const body = await res.json().catch(() => null)
+        return { ok: res.ok, message: body?.message, data: body?.data }
+    } catch {
+        return { ok: false, message: "something went wrong", data: undefined }
+    }
+}
+export const orderShipped = async (id:string |undefined) => {
+    try {
+        const res = await fetch(`${url}/orders/${id}/orderStatus`,{
+            method:"PATCH",
+            headers: { "Content-Type": "application/json" },
+            body:JSON.stringify({
+                status:"shipped"
+            })
+        })
+        const body = await res.json().catch(() => null)
+        return { ok: res.ok, message: body?.message, data: body?.data }
+    } catch {
+        return { ok: false, message: "something went wrong", data: undefined }
+    }
+}
+export const orderDelivered = async (id:string |undefined) => {
+    try {
+        const res = await fetch(`${url}/orders/${id}/orderStatus`,{
+            method:"PATCH",
+            headers: { "Content-Type": "application/json" },
+            body:JSON.stringify({
+                status:"delivered"
+            })
+        })
+        const body = await res.json().catch(() => null)
+        return { ok: res.ok, message: body?.message, data: body?.data }
+    } catch {
+        return { ok: false, message: "something went wrong", data: undefined }
+    }
+}
 export const getSpecificOrder = async (id:string |undefined) => {
     try {
         const res = await fetch(`${url}/orders/${id}`)

@@ -6,10 +6,12 @@ import { StatusBadge } from "@/components/common/StatusBadge"
 import { useEffect, useState } from "react"
 import { getUserOrders } from "@/lib/api/OrderApi"
 import { authClient } from "@/lib/auth-client"
-import { IListing, IOrder } from "@/lib/type"
+import { IListing, IOrder, IReview } from "@/lib/type"
+import { ReviewDialog } from "@/app/components/order/ReviewDialog"
 
-interface OrderType extends IOrder{
-  productDetails:IListing
+interface OrderType extends IOrder {
+  productDetails: IListing,
+  totalReviews:number
 }
 
 export default function OrdersPage() {
@@ -29,7 +31,7 @@ export default function OrdersPage() {
     const getAllOrderData = async () => {
       try {
         const res = await getUserOrders(session.user.id)
-
+        console.log(res)
         if (res.ok) {
           setOrders(res.data ?? [])
         }
@@ -101,18 +103,8 @@ export default function OrdersPage() {
                         View Details
                       </Button>
 
-                      {order.status === "shipped" && (
-                        <Button size="sm">
-                          <PackageCheck />
-                          Mark as Delivered
-                        </Button>
-                      )}
-
-                      {order.status === "delivered" && (
-                        <Button size="sm">
-                          <Star />
-                          Leave a Review
-                        </Button>
+                      {(order.status === "delivered" && !order.totalReviews) && (
+                        <ReviewDialog orderId={String(order._id)} />
                       )}
                     </div>
                   </div>

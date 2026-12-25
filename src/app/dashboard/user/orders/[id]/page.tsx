@@ -2,6 +2,7 @@
 "use client"
 
 import { Suspense, useEffect, useState } from "react"
+
 import Link from "next/link"
 import { useParams } from "next/navigation"
 import { ArrowLeft, PackageCheck, Star } from "lucide-react"
@@ -13,6 +14,7 @@ import { IListing, IOrder, type OrderStatus } from "@/lib/type"
 import { cn } from "@/lib/utils"
 import { getSpecificOrder } from "@/lib/api/OrderApi"
 import PaymentBox from "@/app/components/payment/PaymentBox"
+import { ReviewDialog } from "@/app/components/order/ReviewDialog"
 
 interface OrderDetailPageProps {
   backLink?: string
@@ -20,6 +22,7 @@ interface OrderDetailPageProps {
 
 interface OrderType extends IOrder {
   productDetails: IListing
+  totalReviews:number
 }
 
 const statusIndex: Record<OrderStatus, number> = {
@@ -37,6 +40,7 @@ const formatDate = (date: Date) =>
 export default function OrderDetailPage({
   backLink = "/dashboard/user/orders",
 }: OrderDetailPageProps) {
+
   return (
     <Suspense
       fallback={
@@ -140,20 +144,20 @@ function OrderDetail({
   const steps = (
     terminal
       ? [
-          { label: "Order placed" },
-          {
-            label:
-              order.status === "cancelled"
-                ? "Cancelled"
-                : "Refunded",
-          },
-        ]
+        { label: "Order placed" },
+        {
+          label:
+            order.status === "cancelled"
+              ? "Cancelled"
+              : "Refunded",
+        },
+      ]
       : [
-          { label: "Order placed" },
-          { label: "Order confirmed" },
-          { label: "Shipped" },
-          { label: "Delivered" },
-        ]
+        { label: "Order placed" },
+        { label: "Order confirmed" },
+        { label: "Shipped" },
+        { label: "Delivered" },
+      ]
   ).map((step, index) => ({
     ...step,
     date:
@@ -250,31 +254,18 @@ function OrderDetail({
                 <StatusBadge status={order.paymentStatus} />
               </div>
 
-              {(order.status === "shipped" ||
-                order.status === "delivered") && (
-                <div className="mt-4 flex flex-wrap gap-2 border-t pt-4">
-                  {order.status === "shipped" && (
-                    <Button>
-                      <PackageCheck />
-                      Mark as Delivered
-                    </Button>
-                  )}
-
-                  {order.status === "delivered" && (
-                    <Button>
-                      <Star />
-                      Leave a Review
-                    </Button>
-                  )}
-                </div>
-              )}
+              <div className="mt-4 flex flex-wrap gap-2 border-t pt-4">
+                {(order.status === "delivered" && !order.totalReviews) && (
+                  <ReviewDialog orderId={String(order._id)} />
+                )}
+              </div>
             </div>
           </section>
 
           {/* Payment */}
           {order.paymentStatus === "unpaid" &&
             order.status === "pending" && (
-              <PaymentBox price={order.amount} orderId={String(order?._id)} productId={String(order.productDetails._id)}/>
+              <PaymentBox price={order.amount} orderId={String(order?._id)} productId={String(order.productDetails._id)} />
             )}
 
           {/* Order timeline */}

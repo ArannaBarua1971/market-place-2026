@@ -57,7 +57,6 @@ export default function AdminOrdersPage() {
       status:status,
       paymentStatus:payment
     }
-    console.log(Query)
     const res=await getAllOrders(Query)
     if(res.ok)setOrders(res.data)
     else setOrders([])

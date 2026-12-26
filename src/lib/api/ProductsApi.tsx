@@ -1,5 +1,6 @@
 import { uploadImage } from "../helper/uploadImage"
 import type { IListing, ListingStatus } from "../type"
+import { authHeaders } from "./token"
 
 const url = process.env.NEXT_PUBLIC_DATABASE_URL
 
@@ -13,8 +14,8 @@ export type ListingQuery = {
     sort?: string
 }
 
-interface ListingInput extends Omit<IListing, "images">{
-    images:File[]
+interface ListingInput extends Omit<IListing, "images"> {
+    images: File[]
 }
 const buildQuery = (query?: ListingQuery, includeStatus = true) => {
     if (!query) return ""
@@ -96,6 +97,9 @@ export const getSellerProducts = async (sellerId: string, query?: ListingQuery) 
     try {
         const res = await fetch(
             `${url}/products/${sellerId}${buildQuery(query)}/seller`,
+            {
+                headers: { ...(await authHeaders()) }
+            }
         )
         const data = await res.json().catch(() => null)
         return {
@@ -117,7 +121,7 @@ export const createProduct = async (data: ListingInput) => {
         }
         const res = await fetch(`${url}/products/create`, {
             method: "POST",
-            headers: { "Content-Type": "application/json" },
+            headers: { "Content-Type": "application/json", ...(await authHeaders()) },
             body: JSON.stringify(payload),
         })
         const body = await res.json().catch(() => null)
@@ -134,7 +138,7 @@ export const reviewProduct = async (
     try {
         const res = await fetch(`${url}/products/${listingId}/review`, {
             method: "PATCH",
-            headers: { "Content-Type": "application/json" },
+            headers: { "Content-Type": "application/json", ...(await authHeaders()) },
             body: JSON.stringify({ action }),
         })
         const body = await res.json().catch(() => null)
@@ -151,7 +155,7 @@ export const setProductFeatured = async (
     try {
         const res = await fetch(`${url}/products/${listingId}/feature`, {
             method: "PATCH",
-            headers: { "Content-Type": "application/json" },
+            headers: { "Content-Type": "application/json", ...(await authHeaders()) },
             body: JSON.stringify({ isFeatured }),
         })
         const body = await res.json().catch(() => null)
@@ -165,7 +169,7 @@ export const updateProduct = async (listingId: string, data: Partial<IListing>) 
     try {
         const res = await fetch(`${url}/products/${listingId}`, {
             method: "PATCH",
-            headers: { "Content-Type": "application/json" },
+            headers: { "Content-Type": "application/json", ...(await authHeaders()) },
             body: JSON.stringify(data),
         })
         const body = await res.json().catch(() => null)
@@ -179,6 +183,7 @@ export const removeProduct = async (listingId: string) => {
     try {
         const res = await fetch(`${url}/products/${listingId}`, {
             method: "DELETE",
+            headers: await authHeaders(),
         })
         const body = await res.json().catch(() => null)
         return { ok: res.ok, message: body?.message, data: body?.data }

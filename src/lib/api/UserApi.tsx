@@ -1,4 +1,5 @@
 import { ObjectId } from "mongodb";
+import { authHeaders } from "./token";
 
 const url = process.env.NEXT_PUBLIC_DATABASE_URL
 
@@ -8,7 +9,10 @@ export const allUser = async (query?: string) => {
         if (query?.trim()) {
             params.set("search", query.trim());
         }
-        const res = await fetch(`${url}/users?${params.toString()}`)
+        const res = await fetch(`${url}/users?${params.toString()}`,
+            {
+                headers: { ...(await authHeaders()) }
+            })
         const data = await res.json().catch(() => null)
         return {
             ok: res.ok,
@@ -29,6 +33,7 @@ export const banSpecificUser = async (id: ObjectId | undefined, isBanned: boolea
             method: "PATCH",
             headers: {
                 "Content-Type": "application/json",
+                ...(await authHeaders()),
             },
             body: JSON.stringify({ isBanned }),
         })
@@ -52,6 +57,7 @@ export const promoteSpecificUser = async (id: ObjectId | undefined) => {
             method: "PATCH",
             headers: {
                 "Content-Type": "application/json",
+                ...(await authHeaders()),
             },
         })
         const data = await res.json().catch(() => null)
@@ -83,6 +89,7 @@ export const sendSellerInfo = async (info: SellerInfo) => {
             method: "POST",
             headers: {
                 "Content-Type": "application/json",
+                ...(await authHeaders()),
             },
             body: JSON.stringify(info),
         })

@@ -1,4 +1,5 @@
 import { OrderStatus, PaymentStatus } from "../type"
+import { authHeaders } from "./token"
 
 const url = process.env.NEXT_PUBLIC_DATABASE_URL
 
@@ -33,7 +34,7 @@ export const createOrder = async (data: OrderInput) => {
     try {
         const res = await fetch(`${url}/orders/create`, {
             method: "POST",
-            headers: { "Content-Type": "application/json" },
+            headers: { "Content-Type": "application/json", ...(await authHeaders()) },
             body: JSON.stringify(data),
         })
         const body = await res.json().catch(() => null)
@@ -44,7 +45,9 @@ export const createOrder = async (data: OrderInput) => {
 }
 export const getAllOrders = async (query?:OrderQuery) => {
     try {
-        const res = await fetch(`${url}/orders${buildQuery(query)}`)
+        const res = await fetch(`${url}/orders${buildQuery(query)}`,{
+            headers: { ...(await authHeaders()) }
+        })
         const body = await res.json().catch(() => null)
         return { ok: res.ok, message: body?.message, data: body?.data }
     } catch {
@@ -53,7 +56,9 @@ export const getAllOrders = async (query?:OrderQuery) => {
 }
 export const getUserOrders = async (id:string |undefined) => {
     try {
-        const res = await fetch(`${url}/orders/${id}/buyer`)
+        const res = await fetch(`${url}/orders/${id}/buyer`,{
+            headers: { ...(await authHeaders()) }
+        })
         const body = await res.json().catch(() => null)
         return { ok: res.ok, message: body?.message, data: body?.data }
     } catch {
@@ -62,7 +67,9 @@ export const getUserOrders = async (id:string |undefined) => {
 }
 export const getSellerOrders = async (id:string |undefined) => {
     try {
-        const res = await fetch(`${url}/orders/${id}/seller`)
+        const res = await fetch(`${url}/orders/${id}/seller`,{
+            headers: { ...(await authHeaders()) }
+        })
         const body = await res.json().catch(() => null)
         return { ok: res.ok, message: body?.message, data: body?.data }
     } catch {
@@ -73,7 +80,7 @@ export const orderShipped = async (id:string |undefined) => {
     try {
         const res = await fetch(`${url}/orders/${id}/orderStatus`,{
             method:"PATCH",
-            headers: { "Content-Type": "application/json" },
+            headers: { "Content-Type": "application/json", ...(await authHeaders()) },
             body:JSON.stringify({
                 status:"shipped"
             })
@@ -88,7 +95,7 @@ export const orderDelivered = async (id:string |undefined) => {
     try {
         const res = await fetch(`${url}/orders/${id}/orderStatus`,{
             method:"PATCH",
-            headers: { "Content-Type": "application/json" },
+            headers: { "Content-Type": "application/json", ...(await authHeaders()) },
             body:JSON.stringify({
                 status:"delivered"
             })
@@ -101,7 +108,11 @@ export const orderDelivered = async (id:string |undefined) => {
 }
 export const getSpecificOrder = async (id:string |undefined) => {
     try {
-        const res = await fetch(`${url}/orders/${id}`)
+        const res = await fetch(`${url}/orders/${id}`,
+            {
+            headers: { ...(await authHeaders()) }
+        }
+        )
         const body = await res.json().catch(() => null)
         return { ok: res.ok, message: body?.message, data: body?.data }
     } catch {

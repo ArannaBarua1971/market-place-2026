@@ -1,4 +1,5 @@
 import type { ISellerApplication, IUser } from "@/lib/type"
+import { authHeaders } from "../token"
 
 const url = process.env.NEXT_PUBLIC_DATABASE_URL
 
@@ -22,6 +23,7 @@ const request = async <T>(
             ...init,
             headers: {
                 "Content-Type": "application/json",
+                ...(await authHeaders()),
                 ...init?.headers,
             },
         })

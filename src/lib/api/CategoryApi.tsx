@@ -1,5 +1,6 @@
 import { uploadImage } from "../helper/uploadImage";
 import { ICategory } from "../type";
+import { authHeaders } from "./token";
 
 interface CategoryInput extends Omit<ICategory, "image">{
     image:File
@@ -19,7 +20,7 @@ const createCategory = async (data: CategoryInput) => {
         }
         const res = await fetch(`${process.env.NEXT_PUBLIC_DATABASE_URL}/category/create`, {
             method: "POST",
-            headers: { "Content-Type": "application/json" },
+            headers: { "Content-Type": "application/json", ...(await authHeaders()) },
             body: JSON.stringify(payload)
         })
         return res.json();
@@ -57,7 +58,7 @@ const editCategory = async (id: string, data: CategoryEditInput) => {
 
         const res = await fetch(`${process.env.NEXT_PUBLIC_DATABASE_URL}/category/${id}/edit`, {
             method: "PATCH",
-            headers: { "Content-Type": "application/json" },
+            headers: { "Content-Type": "application/json", ...(await authHeaders()) },
             body: JSON.stringify(payload)
         })
         return res.json();

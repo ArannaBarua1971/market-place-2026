@@ -3,16 +3,28 @@
 import { useEffect, useState, type FormEvent } from "react"
 import { Button } from "@/components/common/Button"
 import { Input } from "@/components/common/Input"
-
+import Link from "next/link"
 import { conditionLabels } from "@/components/common/ProductCard"
 import { createProduct } from "@/lib/api/ProductsApi"
 import { ICategory, IListing, ListingCondition, ListingStatus } from "@/lib/type"
 import CategoryApi from "@/lib/api/CategoryApi"
-import { ObjectId } from "mongodb"
 import { authClient } from "@/lib/auth-client"
+import { ArrowLeft } from "lucide-react"
 const fieldClasses =
   "w-full min-w-0 rounded-lg border border-input bg-transparent px-2.5 py-1 text-base transition-colors outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:text-sm"
 
+
+function BackLink() {
+  return (
+    <Link
+      href="/dashboard/seller/listings"
+      className="inline-flex w-fit items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground"
+    >
+      <ArrowLeft className="size-4" />
+      Back to My Listings
+    </Link>
+  )
+}
 export default function CreateListingPage() {
   const [submitted, setSubmitted] = useState(false)
   const { data: session } = authClient.useSession()
@@ -28,10 +40,10 @@ export default function CreateListingPage() {
     const formData = new FormData(event.currentTarget)
     const data = Object.fromEntries(formData.entries())
 
-    const payload: IListing = {
+    const payload = {
       title: data.title as string,
       description: data.title as string,
-      images: [data.images] as string[],
+      images: [data.images] as File[],
       price: Number(data.price) as number,
       categoryId: data.category as string,
       condition: data.conditon as ListingCondition,
@@ -43,6 +55,9 @@ export default function CreateListingPage() {
     }
     const res = await createProduct(payload)
 
+
+    if (res.ok) {
+    }
     setSubmitted(false)
   }
 
@@ -53,6 +68,7 @@ export default function CreateListingPage() {
 
   return (
     <div className="flex flex-col gap-4">
+      <BackLink/>
       <h1 className="text-lg font-semibold tracking-tight">Create Listing</h1>
 
       <form
@@ -165,7 +181,7 @@ export default function CreateListingPage() {
         </div>
 
         <div>
-          <Button type="submit">Save Listing</Button>
+          <Button type="submit" disabled={submitted}>{!submitted ? "Save Listing" : "saved....."}</Button>
           <p className="mt-2 text-xs text-muted-foreground">
             Listings are saved as pending until reviewed by an admin.
           </p>

@@ -1,3 +1,4 @@
+import { uploadImage } from "../helper/uploadImage"
 import type { IListing, ListingStatus } from "../type"
 
 const url = process.env.NEXT_PUBLIC_DATABASE_URL
@@ -12,6 +13,9 @@ export type ListingQuery = {
     sort?: string
 }
 
+interface ListingInput extends Omit<IListing, "images">{
+    images:File[]
+}
 const buildQuery = (query?: ListingQuery, includeStatus = true) => {
     if (!query) return ""
     const params = new URLSearchParams()
@@ -56,7 +60,7 @@ export const getApprovedProducts = async (query?: ListingQuery) => {
         return { ok: false, message: "something went wrong", data: [] }
     }
 }
-export const getProductsDetails = async (id:string) => {
+export const getProductsDetails = async (id: string) => {
     try {
         const res = await fetch(
             `${url}/products/${id}/details`,
@@ -104,12 +108,17 @@ export const getSellerProducts = async (sellerId: string, query?: ListingQuery) 
     }
 }
 
-export const createProduct = async (data: IListing) => {
+export const createProduct = async (data: ListingInput) => {
     try {
+        const imgUrl = data.images[0] ? await uploadImage(data.images[0]) : ""
+        const payload = {
+            ...data,
+            images: [imgUrl]
+        }
         const res = await fetch(`${url}/products/create`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(data),
+            body: JSON.stringify(payload),
         })
         const body = await res.json().catch(() => null)
         return { ok: res.ok, message: body?.message, data: body?.data }

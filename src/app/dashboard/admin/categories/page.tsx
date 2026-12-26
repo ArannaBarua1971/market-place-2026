@@ -14,11 +14,11 @@ export default function AdminCategoriesPage() {
     { mode: "create" } | { mode: "edit"; category: ICategory } | null
   >(null)
   const [notice, setNotice] = useState<string | null>(null)
-  const [categories,setCategories]=useState<ICategory[]>([])
+  const [categories, setCategories] = useState<ICategory[]>([])
 
 
-  const allCategories=async()=>{
-    const res=await CategoryApi.getCategory()
+  const allCategories = async () => {
+    const res = await CategoryApi.getCategory()
     setCategories(res.data)
   }
 
@@ -29,24 +29,27 @@ export default function AdminCategoriesPage() {
     )
     const formData = new FormData(event.currentTarget)
     const data = Object.fromEntries(formData.entries())
-    const payload:ICategory={
+    const payload = {
       ...data,
-      name:data.name as string, 
-      isActive:data.isActive=="on"
+      name: data.name as string,
+      image: data.image as File,
+      isActive: data.isActive == "on"
     }
-
+    let res;
     if (editing?.mode == "create") {
-      const res=await CategoryApi.createCategory(payload)
-      if(res.ok){
-        allCategories()
-      }
+      res = await CategoryApi.createCategory(payload)
+    } else {
+      res=await CategoryApi.editCategory(String(editing?.category._id),payload)        
+    }
+    if (res.ok) {
+      allCategories()
     }
     setEditing(null)
   }
 
-  useEffect(()=>{
+  useEffect(() => {
     allCategories()
-  },[])
+  }, [])
 
   return (
     <div className="flex flex-col gap-4">

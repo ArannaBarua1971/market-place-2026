@@ -1,10 +1,7 @@
 import { redirect } from "next/navigation";
+import { cookies } from "next/headers";
 import {
   Check,
-  Mail,
-  PackageCheck,
-  ShieldCheck,
-  ShoppingBag,
 } from "lucide-react";
 
 import { stripe } from "@/lib/stripe";
@@ -36,8 +33,11 @@ export default async function SuccessContent({
     );
   }
 
-  // Verify payment with your backend
-  const res = await checkout(session_id);
+  // Verify payment with your backend — forward the session cookie so this
+  // server-side call can obtain a JWT for the authorize() middleware.
+  const store = await cookies();
+  const cookie = store.getAll().map((c) => `${c.name}=${c.value}`).join("; ");
+  const res = await checkout(session_id, cookie);
 
   if (!res?.ok) {
     return (

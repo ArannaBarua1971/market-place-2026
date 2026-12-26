@@ -20,3 +20,14 @@ export const submitReview = async (data: ReviewInput) => {
         return { ok: false, message: "something went wrong", data: undefined }
     }
 }
+
+// GET /reviews/:reviewerId/reviewer — every review written by this reviewer, newest first.
+export const getReviewsByReviewerId = async (reviewerId: string | undefined) => {
+    try {
+        const res = await fetch(`${url}/reviews/${reviewerId}/reviewer`)
+        const body = await res.json().catch(() => null)
+        return { ok: res.ok, message: body?.message, data: body?.data }
+    } catch {
+        return { ok: false, message: "something went wrong", data: undefined }
+    }
+}

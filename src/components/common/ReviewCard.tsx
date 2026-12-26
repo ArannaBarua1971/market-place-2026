@@ -29,9 +29,11 @@ export function ReviewCard({ review, className }: ReviewCardProps) {
         </div>
         <time
           className="shrink-0 text-xs text-muted-foreground"
-          dateTime={review.createdAt.toISOString()}
+          dateTime={String(review.createdAt)}
         >
-          {review.createdAt.toLocaleDateString("en-US", { timeZone: "UTC" })}
+          {new Date(review.createdAt).toLocaleDateString("en-US", {
+            timeZone: "UTC",
+          })}
         </time>
       </div>
 

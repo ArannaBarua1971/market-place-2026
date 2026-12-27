@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Roboto } from "next/font/google";
 import "./globals.css";
 import Navbar from "./components/layout/Navbar";
+import { ChatButton } from "./components/chat bot/chatbot";
 
 const roboto = Roboto({
   variable: "--font-roboto",
@@ -26,7 +27,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       </head>
       <body className="min-h-full flex flex-col">
         <Navbar />
-        {children}</body>
+        {children}
+        <ChatButton />
+      </body>
     </html>
   );
 }

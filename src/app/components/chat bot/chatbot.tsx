@@ -1,15 +1,12 @@
-"use client"
 
 import Link from "next/link"
-import { usePathname } from "next/navigation"
 import { MessageCircleIcon } from "lucide-react"
 
 import { buttonVariants } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 
 export function ChatButton() {
-  // Hide the button on the chat page itself
-  if (usePathname() === "/chatbot") return null
+
 
   return (
     <Link
